@@ -1,3 +1,3 @@
 debug.py
-pydevd-pycharm.egg__pycache__/
-dist/
+pydevd-pycharm.egg
+__pycache__/

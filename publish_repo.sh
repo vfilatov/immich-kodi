@@ -1,51 +1,51 @@
 #!/usr/bin/env bash
-# Regenerate the Kodi repository and publish it to the gh-pages branch of `origin`.
-# GitHub Pages serves it at https://<owner>.github.io/<repo>/
+# Publish the current plugin version to the Kodi repository
+# https://github.com/vfilatov/kodi (served at https://vfilatov.github.io/kodi/).
 #
-#   ./publish_repo.sh            # build + commit + push gh-pages
-#   ./publish_repo.sh --no-push  # build + commit locally only
+#   ./publish_repo.sh            # build zip, update index, commit and push
+#   ./publish_repo.sh --no-push  # same, but only commit locally
+#
+# KODI_REPO_DIR - local clone of the repository (default: ../kodi, cloned if missing)
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
-cd "$REPO_DIR"
+KODI_REPO_DIR="${KODI_REPO_DIR:-$(dirname "$REPO_DIR")/kodi}"
+KODI_REPO_URL="https://github.com/vfilatov/kodi.git"
+ADDON_ID="plugin.video.immich"
 
 PUSH=1
 [ "${1:-}" = "--no-push" ] && PUSH=0
 
-ORIGIN_URL="$(git remote get-url origin)"
-if [[ "$ORIGIN_URL" =~ github\.com[:/]([^/]+)/([^/.]+)(\.git)?$ ]]; then
-    OWNER="${BASH_REMATCH[1]}"
-    NAME="${BASH_REMATCH[2]}"
-else
-    echo "origin is not a GitHub repository: $ORIGIN_URL" >&2
-    exit 1
+if [ ! -d "$KODI_REPO_DIR/.git" ]; then
+    git clone -q "$KODI_REPO_URL" "$KODI_REPO_DIR"
 fi
-BASE_URL="https://${OWNER,,}.github.io/$NAME/"
+git -C "$KODI_REPO_DIR" pull -q --ff-only
 
-WORKTREE="$(mktemp -d)"
-cleanup() { git worktree remove --force "$WORKTREE" 2>/dev/null || rm -rf "$WORKTREE"; }
-trap cleanup EXIT
+VERSION="$(python3 -I -c 'import sys, xml.etree.ElementTree as ET; print(ET.parse(sys.argv[1]).getroot().get("version"))' "$REPO_DIR/addon.xml")"
+DEST="$KODI_REPO_DIR/$ADDON_ID"
+ZIP="$DEST/$ADDON_ID-$VERSION.zip"
 
-git fetch -q origin gh-pages 2>/dev/null || true
-if git rev-parse -q --verify origin/gh-pages >/dev/null; then
-    git worktree add -q -B gh-pages "$WORKTREE" origin/gh-pages
-else
-    git worktree add -q --detach "$WORKTREE"
-    (cd "$WORKTREE" && git checkout -q --orphan gh-pages && git rm -rqf .)
-fi
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/$ADDON_ID" "$DEST/resources"
+cd "$REPO_DIR"
+git ls-files | grep -Ev '^(\.github/|\.gitignore$|[^/]*\.sh$)' | while read -r f; do
+    [ -e "$f" ] && cp --parents "$f" "$TMP/$ADDON_ID/"
+done
+rm -f "$ZIP"
+(cd "$TMP" && zip -qr "$ZIP" "$ADDON_ID")
+cp resources/icon.png resources/fanart.jpg "$DEST/resources/"
 
-"$REPO_DIR/make_repo.sh" "$BASE_URL" "$WORKTREE"
-
-VERSION="$(python3 -I -c 'import sys, xml.etree.ElementTree as ET; print(ET.parse(sys.argv[1]).getroot().get("version"))' addon.xml)"
-cd "$WORKTREE"
+cd "$KODI_REPO_DIR"
+python3 -I tools/update_index.py
 git add -A
 if git diff --cached --quiet; then
-    echo "Nothing changed in the repository site."
+    echo "Nothing changed in the Kodi repository."
 else
-    git commit -q -m "Publish plugin.video.immich $VERSION"
-    echo "Committed gh-pages: plugin.video.immich $VERSION"
+    git commit -q -m "Publish $ADDON_ID $VERSION"
+    echo "Committed: $ADDON_ID $VERSION"
 fi
 if [ "$PUSH" = 1 ]; then
-    git push -q origin gh-pages
-    echo "Pushed. Kodi repository URL: $BASE_URL"
+    git push -q origin HEAD
+    echo "Pushed: https://vfilatov.github.io/kodi/"
 fi
