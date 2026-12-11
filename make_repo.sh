@@ -34,7 +34,7 @@ trap 'rm -rf "$TMP"' EXIT
 PLUGIN_VERSION="$(addon_version "$REPO_DIR/addon.xml")"
 mkdir -p "$TMP/$PLUGIN_ID"
 cd "$REPO_DIR"
-git ls-files | grep -Ev '^(\.github/|\.gitignore$|build\.sh$|make_repo\.sh$|repository/)' | while read -r f; do
+git ls-files | grep -Ev '^(\.github/|\.gitignore$|[^/]*\.sh$|repository/)' | while read -r f; do
     [ -e "$f" ] && cp --parents "$f" "$TMP/$PLUGIN_ID/"
 done
 mkdir -p "$OUT_DIR/$PLUGIN_ID/resources"

@@ -17,7 +17,7 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/$ADDON_ID"
 
 cd "$REPO_DIR"
-git ls-files | grep -Ev '^(\.github/|\.gitignore$|build\.sh$|make_repo\.sh$|repository/)' | while read -r f; do
+git ls-files | grep -Ev '^(\.github/|\.gitignore$|[^/]*\.sh$|repository/)' | while read -r f; do
     [ -e "$f" ] && cp --parents "$f" "$TMP/$ADDON_ID/"
 done
 
