@@ -1,68 +1,77 @@
-from dataclasses import dataclass
-from typing import List, Optional
+from dataclasses import dataclass, fields
+from typing import List, Optional, Union
 
 
-@dataclass
-class User:
-    id: str
-    email: str
-    name: str
-    profileImagePath: str
-    avatarColor: str
-    profileChangedAt: str
-
-
-@dataclass
-class AlbumUser:
-    user: User
-    role: str
-
-
-@dataclass
-class Album:
-    albumName: str
-    description: str
-    albumThumbnailAssetId: str
-    createdAt: str
-    updatedAt: str
-    id: str
-    ownerId: str
-    owner: User
-    albumUsers: List[AlbumUser]
-    shared: bool
-    hasSharedLink: bool
-    startDate: str
-    endDate: str
-    assets: list
-    assetCount: int
-    isActivityEnabled: bool
-    order: str
-    lastModifiedAssetTimestamp: str
-    # Additional optional fields for API resilience
-    albumOrder: Optional[str] = None
-    isPinned: bool = False
-    timelineEnabled: bool = True
-    unknown_fields: Optional[dict] = None
-
-    def __post_init__(self):
-        if isinstance(self.owner, dict):
-            self.owner = User(**self.owner)
-        if isinstance(self.albumUsers, list):
-            self.albumUsers = [AlbumUser(**user) for user in self.albumUsers]
+class ApiModel:
+    """Base for API models: ignores unknown fields, tolerates missing optional ones."""
 
     @classmethod
-    def from_api_response(cls, data: dict) -> "Album":
-        """Create Album from API response, ignoring unknown fields."""
-        known_fields = {f.name for f in cls.__dataclass_fields__.values()}
+    def from_api_response(cls, data: dict):
+        known_fields = {f.name for f in fields(cls)}
         filtered_data = {k: v for k, v in data.items() if k in known_fields}
         unknown = {k: v for k, v in data.items() if k not in known_fields}
-        if unknown:
+        if unknown and "unknown_fields" in known_fields:
             filtered_data["unknown_fields"] = unknown
         return cls(**filtered_data)
 
 
 @dataclass
-class ExifInfo:
+class User(ApiModel):
+    id: str
+    email: Optional[str] = None
+    name: Optional[str] = None
+    profileImagePath: Optional[str] = None
+    avatarColor: Optional[str] = None
+    profileChangedAt: Optional[str] = None
+    unknown_fields: Optional[dict] = None
+
+
+@dataclass
+class AlbumUser(ApiModel):
+    user: User
+    role: Optional[str] = None
+    unknown_fields: Optional[dict] = None
+
+    def __post_init__(self):
+        if isinstance(self.user, dict):
+            self.user = User.from_api_response(self.user)
+
+
+@dataclass
+class Album(ApiModel):
+    id: str
+    albumName: str
+    description: Optional[str] = None
+    albumThumbnailAssetId: Optional[str] = None
+    createdAt: Optional[str] = None
+    updatedAt: Optional[str] = None
+    albumUsers: Optional[List[AlbumUser]] = None
+    shared: bool = False
+    hasSharedLink: bool = False
+    startDate: Optional[str] = None
+    endDate: Optional[str] = None
+    assetCount: int = 0
+    isActivityEnabled: bool = False
+    order: Optional[str] = None
+    lastModifiedAssetTimestamp: Optional[str] = None
+    # Removed in Immich v3, kept for older servers
+    ownerId: Optional[str] = None
+    owner: Optional[User] = None
+    assets: Optional[list] = None
+    unknown_fields: Optional[dict] = None
+
+    def __post_init__(self):
+        if isinstance(self.owner, dict):
+            self.owner = User.from_api_response(self.owner)
+        if isinstance(self.albumUsers, list):
+            self.albumUsers = [
+                AlbumUser.from_api_response(u) if isinstance(u, dict) else u
+                for u in self.albumUsers
+            ]
+
+
+@dataclass
+class ExifInfo(ApiModel):
     make: Optional[str] = None
     model: Optional[str] = None
     exifImageWidth: Optional[int] = None
@@ -85,118 +94,52 @@ class ExifInfo:
     description: Optional[str] = None
     projectionType: Optional[str] = None
     rating: Optional[int] = None
-    # Additional optional fields for API resilience
-    artist: Optional[str] = None
-    software: Optional[str] = None
-    copyright: Optional[str] = None
     unknown_fields: Optional[dict] = None
-
-    @classmethod
-    def from_api_response(cls, data: dict) -> "ExifInfo":
-        """Create ExifInfo from API response, ignoring unknown fields."""
-        known_fields = {f.name for f in cls.__dataclass_fields__.values()}
-        filtered_data = {k: v for k, v in data.items() if k in known_fields}
-        unknown = {k: v for k, v in data.items() if k not in known_fields}
-        if unknown:
-            filtered_data["unknown_fields"] = unknown
-        return cls(**filtered_data)
 
 
 @dataclass
-class ItemAsset:
+class ItemAsset(ApiModel):
     id: str
-    deviceAssetId: str
-    ownerId: str
-    deviceId: str
     type: str
-    originalPath: str
     originalFileName: str
-    originalMimeType: str
-    thumbhash: str
     fileCreatedAt: str
-    createdAt: str
     fileModifiedAt: str
     localDateTime: str
-    updatedAt: str
-    isFavorite: bool
-    isArchived: bool
-    isTrashed: bool
-    visibility: str
-    duration: str
-    exifInfo: ExifInfo
+    originalMimeType: Optional[str] = None
+    ownerId: Optional[str] = None
+    originalPath: Optional[str] = None
+    thumbhash: Optional[str] = None
+    createdAt: Optional[str] = None
+    updatedAt: Optional[str] = None
+    isFavorite: bool = False
+    isArchived: bool = False
+    isTrashed: bool = False
+    visibility: Optional[str] = None
+    duration: Optional[Union[int, str]] = None  # ms (v3+) or "H:MM:SS.ffffff"
+    exifInfo: Optional[ExifInfo] = None
     libraryId: Optional[str] = None
     livePhotoVideoId: Optional[str] = None
-    people: Optional[List[str]] = None
     checksum: Optional[str] = None
     isOffline: bool = False
     hasMetadata: bool = True
+    isEdited: bool = False
     duplicateId: Optional[str] = None
-    resized: bool = False
-    owner: Optional[User] = None
-    tags: Optional[List[str]] = None
-    unassignedFaces: Optional[List[str]] = None
-    stack: Optional[str] = None
-    # Additional fields from newer Immich API versions
     width: Optional[int] = None
     height: Optional[int] = None
-    thumbhashV2: Optional[str] = None
-    encodedVideoPath: Optional[str] = None
-    isExternal: bool = False
-    isReadOnly: bool = False
-    sidecarPath: Optional[str] = None
-    isVisible: bool = True
-    # Accept and ignore any additional fields from API
+    # Removed in newer Immich versions, kept for older servers
+    deviceAssetId: Optional[str] = None
+    deviceId: Optional[str] = None
     unknown_fields: Optional[dict] = None
 
     def __post_init__(self):
         if isinstance(self.exifInfo, dict):
             self.exifInfo = ExifInfo.from_api_response(self.exifInfo)
-
-    @classmethod
-    def from_api_response(cls, data: dict) -> "ItemAsset":
-        """Create ItemAsset from API response, ignoring unknown fields."""
-        known_fields = {f.name for f in cls.__dataclass_fields__.values()}
-        filtered_data = {k: v for k, v in data.items() if k in known_fields}
-        unknown = {k: v for k, v in data.items() if k not in known_fields}
-        if unknown:
-            filtered_data["unknown_fields"] = unknown
-        return cls(**filtered_data)
+        elif self.exifInfo is None:
+            self.exifInfo = ExifInfo()
 
 
 @dataclass
-class TimelineBucket:
+class TimelineBucket(ApiModel):
     timeBucket: str
-    count: int
-    # Additional optional fields for API resilience
+    count: int = 0
     unknown_fields: Optional[dict] = None
-
-    @classmethod
-    def from_api_response(cls, data: dict) -> "TimelineBucket":
-        """Create TimelineBucket from API response, ignoring unknown fields."""
-        known_fields = {f.name for f in cls.__dataclass_fields__.values()}
-        filtered_data = {k: v for k, v in data.items() if k in known_fields}
-        unknown = {k: v for k, v in data.items() if k not in known_fields}
-        if unknown:
-            filtered_data["unknown_fields"] = unknown
-        return cls(**filtered_data)
-
-
-@dataclass
-class TimeBucket:
-    city: Optional[List[str]]
-    country: Optional[List[str]]
-    duration: Optional[List[float]]
-    id: List[str]
-    visibility: List[str]
-    isFavorite: List[str]
-    isImage: List[str]
-    isTrashed: List[str]
-    livePhotoVideoId: List[str]
-    localOffsetHours: List[int]
-    fileCreatedAt: List[str]
-    ownerId: List[str]
-    projectionType: Optional[str]
-    ratio: Optional[float]
-    status: List[str]
-    thumbhash: List[str]
-    visibility: List[str]

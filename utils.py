@@ -50,17 +50,50 @@ def strftime_polyfill(dt: datetime, fmt: str):
     return dt.strftime(fmt)
 
 
+def duration_seconds(duration):
+    """Immich v3 returns milliseconds (int), older versions "H:MM:SS.ffffff"."""
+    if duration is None or duration == "":
+        return 0
+    if isinstance(duration, (int, float)):
+        return int(duration / 1000)
+    try:
+        h, m, sec = str(duration).split(":")
+        return int(int(h) * 3600 + int(m) * 60 + float(sec))
+    except ValueError:
+        return 0
+
+
+def format_duration(seconds):
+    h, rest = divmod(seconds, 3600)
+    m, s = divmod(rest, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
 def get_asset_name(asset):
-    if ASSET_NAMETYPE == 0:
-        return strftime_polyfill(
-            iso8601.parse_date(asset.localDateTime), datelong + " " + timestamp
-        )
-    elif ASSET_NAMETYPE == 1:
-        return asset.originalFileName
+    if ASSET_NAMETYPE == 1:
+        name = asset.originalFileName
     else:
-        return strftime_polyfill(
+        name = strftime_polyfill(
             iso8601.parse_date(asset.localDateTime), datelong + " " + timestamp
         )
+    if asset.type == "VIDEO":
+        seconds = duration_seconds(asset.duration)
+        if seconds:
+            name += f" ({format_duration(seconds)})"
+    return name
+
+
+def set_video_duration(list_item, asset):
+    """Expose video length to Kodi skins (duration column / info panel)."""
+    if asset.type != "VIDEO":
+        return
+    seconds = duration_seconds(asset.duration)
+    if not seconds:
+        return
+    try:
+        list_item.getVideoInfoTag().setDuration(seconds)  # Kodi 20+
+    except AttributeError:
+        list_item.setInfo("video", {"duration": seconds})
 
 
 def jsonrpc(*args, **kwargs):

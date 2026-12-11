@@ -6,12 +6,14 @@ import xbmc
 import xbmcgui
 import xbmcplugin
 
-from models import ItemAsset, TimeBucket, TimelineBucket
+import iso8601
+from models import ItemAsset, TimelineBucket
 from utils import (
     API_KEY,
     conn,
     datelong,
     get_asset_name,
+    set_video_duration,
     get_playback,
     get_url,
     getThumbUrl,
@@ -60,7 +62,7 @@ def time(id, video):
         if video and item.type == "IMAGE":
             continue
         if not item.exifInfo.dateTimeOriginal:
-            item.exifInfo.dateTimeOriginal = datetime.fromisoformat(
+            item.exifInfo.dateTimeOriginal = iso8601.parse_date(
                 item.fileModifiedAt
             ).strftime("%Y-%m-%dT%H:%M:%S%z")
 
@@ -73,6 +75,7 @@ def time(id, video):
         )
         items[-1][1].setArt({"thumb": getThumbUrl(item.id)})
         items[-1][1].setProperty("MimeType", item.originalMimeType)
+        set_video_duration(items[-1][1], item)
         items[-1][1].setDateTime(item.exifInfo.dateTimeOriginal.replace("Z", "+00:00"))
         # itemsR.append(i)
 

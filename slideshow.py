@@ -56,6 +56,8 @@ def slideshow():
         headers=headers,
     )
     resp = json.loads(conn.getresponse().read().decode("utf-8"))
+    if isinstance(resp, dict):
+        resp = resp["assets"]["items"]
 
     playlist = xbmc.PlayList(1)
     for i in resp:
