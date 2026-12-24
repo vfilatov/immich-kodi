@@ -16,9 +16,10 @@ HANDLE = int(sys.argv[1])
 RAW_SERVER_URL = xbmcplugin.getSetting(HANDLE, "immich_url")
 SHARED_ONLY = xbmcplugin.getSetting(HANDLE, "shared_only")
 ASSET_NAMETYPE = int(xbmcplugin.getSetting(HANDLE, "asset_name"))
+# 1 (default): preview, resized by Immich (size set in its Image Settings; 4K suits 1080p
+#    and 4K screens). Immich's downscaling smooths sensor noise; Kodi's makes it grainy.
 # 0: full size (original for JPEG/PNG/WebP/AVIF, server-made full-size JPEG for HEIC/RAW)
-# 1: preview (server-made, 1440 px on the long side by default: soft on 1080p and 4K screens)
-PHOTO_QUALITY = int(xbmcplugin.getSetting(HANDLE, "photo_quality") or 0)
+PHOTO_QUALITY = int(xbmcplugin.getSetting(HANDLE, "photo_quality") or 1)
 SERVER_URL = urlparse(RAW_SERVER_URL)
 API_KEY = xbmcplugin.getSetting(HANDLE, "api_key")
 ADDON_PATH = translatePath(Addon().getAddonInfo("path"))

@@ -85,13 +85,13 @@ msgid "Photo quality"
 msgstr ""
 
 msgctxt "#30020"
-msgid "Full size (best)"
+msgid "Original size"
 msgstr ""
 
 msgctxt "#30021"
-msgid "Preview (faster, 1440 px)"
+msgid "Preview from Immich (recommended)"
 msgstr ""
 
 msgctxt "#30022"
-msgid "Full size shows the original photo. For HEIC and RAW photos it needs \"Full-size image\" enabled in Immich image settings, otherwise the preview is shown."
+msgid "Preview: Immich resizes the photo, which looks smoother on a TV. Set its size in Immich: Administration > Settings > Image Settings > Preview (4K suits 1080p and 4K screens), then run Generate Thumbnails > All. Original size: the photo as it is, scaled by Kodi; it can look grainy, and HEIC/RAW need \"Full-size image\" enabled in Immich."
 msgstr ""
