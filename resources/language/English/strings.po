@@ -79,3 +79,19 @@ msgstr ""
 msgctxt "#30017"
 msgid "Date & time"
 msgstr ""
+
+msgctxt "#30019"
+msgid "Photo quality"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Full size (best)"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Preview (faster, 1440 px)"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Full size shows the original photo. For HEIC and RAW photos it needs \"Full-size image\" enabled in Immich image settings, otherwise the preview is shown."
+msgstr ""

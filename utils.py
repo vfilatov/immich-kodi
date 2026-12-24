@@ -15,6 +15,9 @@ HANDLE = int(sys.argv[1])
 RAW_SERVER_URL = xbmcplugin.getSetting(HANDLE, "immich_url")
 SHARED_ONLY = xbmcplugin.getSetting(HANDLE, "shared_only")
 ASSET_NAMETYPE = int(xbmcplugin.getSetting(HANDLE, "asset_name"))
+# 0: full size (original for JPEG/PNG/WebP/AVIF, server-made full-size JPEG for HEIC/RAW)
+# 1: preview (server-made, 1440 px on the long side by default: soft on 1080p and 4K screens)
+PHOTO_QUALITY = int(xbmcplugin.getSetting(HANDLE, "photo_quality") or 0)
 SERVER_URL = urlparse(RAW_SERVER_URL)
 API_KEY = xbmcplugin.getSetting(HANDLE, "api_key")
 ADDON_PATH = translatePath(Addon().getAddonInfo("path"))
@@ -146,14 +149,30 @@ def set_locale():
     return True
 
 
+# Originals Immich serves as they are for size=fullsize; Kodi can decode these.
+WEB_IMAGE_MIME_TYPES = {
+    "image/avif", "image/bmp", "image/gif", "image/jpeg", "image/png", "image/apng", "image/webp",
+}
+
+
 def get_playback(id, type=None):
     if type == "IMAGE":
-        # if item["type"] == "IMAGE":
-        return f"{RAW_SERVER_URL}/api/assets/{id}/thumbnail?size=preview|x-api-key={API_KEY}"
+        # size=fullsize redirects to the original for web-supported formats; for HEIC, RAW
+        # etc. it returns the full-size JPEG if enabled on the server, otherwise the preview.
+        size = "preview" if PHOTO_QUALITY == 1 else "fullsize"
+        return f"{RAW_SERVER_URL}/api/assets/{id}/thumbnail?size={size}|x-api-key={API_KEY}"
     else:
         return f"{RAW_SERVER_URL}/api/assets/{id}/video/playback|x-api-key={API_KEY}"
 
 
+def get_playback_mime(asset):
+    """MIME type of what get_playback() returns, for ListItem's MimeType property."""
+    mime = asset.originalMimeType or ""
+    if asset.type == "IMAGE":
+        if PHOTO_QUALITY == 0 and mime in WEB_IMAGE_MIME_TYPES:
+            return mime
+        return "image/jpeg"
+    return mime or "video/mp4"
 
 
 

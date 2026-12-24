@@ -14,6 +14,8 @@ from utils import (
     SHARED_ONLY,
     conn,
     get_asset_name,
+    get_playback,
+    get_playback_mime,
     set_video_duration,
     get_url,
     getThumbUrl,
@@ -101,7 +103,9 @@ def album(id):
 
     items = [
         (
-            f"{RAW_SERVER_URL}/api/assets/{asset.id}/original|x-api-key={API_KEY}",
+            get_playback(asset.id)
+            if asset.type == "IMAGE"
+            else f"{RAW_SERVER_URL}/api/assets/{asset.id}/original|x-api-key={API_KEY}",
             xbmcgui.ListItem(get_asset_name(asset)),
             False,
         )
@@ -109,7 +113,10 @@ def album(id):
     ]
     for item, asset in zip(items, res):
         item[1].setArt({"thumb": getThumbUrl(asset.id)})
-        item[1].setProperty("MimeType", asset.originalMimeType)
+        item[1].setProperty(
+            "MimeType",
+            get_playback_mime(asset) if asset.type == "IMAGE" else asset.originalMimeType or "video/mp4",
+        )
         set_video_duration(item[1], asset)
         item[1].setDateTime(asset.exifInfo.dateTimeOriginal)
     xbmcplugin.addDirectoryItems(HANDLE, items, len(items))

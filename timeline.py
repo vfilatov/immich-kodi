@@ -15,6 +15,7 @@ from utils import (
     get_asset_name,
     set_video_duration,
     get_playback,
+    get_playback_mime,
     get_url,
     getThumbUrl,
     strftime_polyfill,
@@ -74,7 +75,7 @@ def time(id, video):
             )
         )
         items[-1][1].setArt({"thumb": getThumbUrl(item.id)})
-        items[-1][1].setProperty("MimeType", item.originalMimeType)
+        items[-1][1].setProperty("MimeType", get_playback_mime(item))
         set_video_duration(items[-1][1], item)
         items[-1][1].setDateTime(item.exifInfo.dateTimeOriginal.replace("Z", "+00:00"))
         # itemsR.append(i)
