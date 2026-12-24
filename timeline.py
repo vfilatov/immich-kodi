@@ -69,7 +69,7 @@ def time(id, video):
 
         items.append(
             (
-                get_playback(item.id, item.type),
+                get_playback(item.id, item.type, item.originalMimeType),
                 xbmcgui.ListItem(get_asset_name(item)),
                 False,
             )

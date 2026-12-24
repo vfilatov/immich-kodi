@@ -13,6 +13,7 @@ from utils import (
     RAW_SERVER_URL,
     SHARED_ONLY,
     conn,
+    can_download,
     get_asset_name,
     get_playback,
     get_playback_mime,
@@ -103,9 +104,9 @@ def album(id):
 
     items = [
         (
-            get_playback(asset.id)
-            if asset.type == "IMAGE"
-            else f"{RAW_SERVER_URL}/api/assets/{asset.id}/original|x-api-key={API_KEY}",
+            f"{RAW_SERVER_URL}/api/assets/{asset.id}/original|x-api-key={API_KEY}"
+            if asset.type != "IMAGE" and can_download()
+            else get_playback(asset.id, asset.type, asset.originalMimeType),
             xbmcgui.ListItem(get_asset_name(asset)),
             False,
         )
@@ -115,7 +116,9 @@ def album(id):
         item[1].setArt({"thumb": getThumbUrl(asset.id)})
         item[1].setProperty(
             "MimeType",
-            get_playback_mime(asset) if asset.type == "IMAGE" else asset.originalMimeType or "video/mp4",
+            (asset.originalMimeType or "video/mp4")
+            if asset.type != "IMAGE" and can_download()
+            else get_playback_mime(asset),
         )
         set_video_duration(item[1], asset)
         item[1].setDateTime(asset.exifInfo.dateTimeOriginal)

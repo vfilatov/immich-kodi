@@ -1,4 +1,5 @@
 import http.client
+import json
 import sys
 from datetime import datetime
 from urllib.parse import urlencode, urlparse
@@ -155,11 +156,45 @@ WEB_IMAGE_MIME_TYPES = {
 }
 
 
-def get_playback(id, type=None):
+def can_download():
+    """Whether the API key may fetch originals (/original needs asset.download, not just
+    asset.view). Asked once per plugin call; if unknown, assume not, so photos still show."""
+    if not hasattr(can_download, "cached"):
+        allowed = False
+        try:
+            conn.request("GET", "/api/api-keys/me", headers={
+                "Accept": "application/json",
+                "User-agent": xbmc.getUserAgent(),
+                "x-api-key": API_KEY,
+            })
+            response = conn.getresponse()
+            body = response.read()
+            if response.status == 200:
+                permissions = json.loads(body.decode("utf-8")).get("permissions") or []
+                allowed = "all" in permissions or "asset.download" in permissions
+        except (OSError, http.client.HTTPException, ValueError):
+            pass
+        if not allowed:
+            xbmc.log("[plugin.video.immich] API key has no asset.download permission: "
+                     "showing previews instead of full-size photos", xbmc.LOGWARNING)
+        can_download.cached = allowed
+    return can_download.cached
+
+
+def full_size_images():
+    return PHOTO_QUALITY == 0 and can_download()
+
+
+def get_playback(id, type=None, mime=None):
     if type == "IMAGE":
-        # size=fullsize redirects to the original for web-supported formats; for HEIC, RAW
-        # etc. it returns the full-size JPEG if enabled on the server, otherwise the preview.
-        size = "preview" if PHOTO_QUALITY == 1 else "fullsize"
+        if full_size_images():
+            if mime in WEB_IMAGE_MIME_TYPES:
+                # what size=fullsize would redirect to, fetched directly
+                return f"{RAW_SERVER_URL}/api/assets/{id}/original|x-api-key={API_KEY}"
+            # HEIC, RAW etc.: full-size JPEG if enabled on the server, otherwise the preview
+            size = "fullsize"
+        else:
+            size = "preview"
         return f"{RAW_SERVER_URL}/api/assets/{id}/thumbnail?size={size}|x-api-key={API_KEY}"
     else:
         return f"{RAW_SERVER_URL}/api/assets/{id}/video/playback|x-api-key={API_KEY}"
@@ -169,7 +204,7 @@ def get_playback_mime(asset):
     """MIME type of what get_playback() returns, for ListItem's MimeType property."""
     mime = asset.originalMimeType or ""
     if asset.type == "IMAGE":
-        if PHOTO_QUALITY == 0 and mime in WEB_IMAGE_MIME_TYPES:
+        if mime in WEB_IMAGE_MIME_TYPES and full_size_images():
             return mime
         return "image/jpeg"
     return mime or "video/mp4"
