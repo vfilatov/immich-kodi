@@ -1,0 +1,50 @@
+# Publish every change on main to the Kodi repository https://vfilatov.github.io/kodi/,
+# so installed copies in Kodi update themselves.
+# If the code differs from the published version, the patch version is bumped and
+# committed back to main as "Release X.Y.Z".
+#
+# Needs secret KODI_REPO_DEPLOY_KEY: private SSH key whose public half is a
+# deploy key with write access on vfilatov/kodi.
+name: Publish to Kodi repository
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '.github/ISSUE_TEMPLATE/**'
+      - '*.md'
+      - '*.sh'
+      - '.gitignore'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-kodi-repo
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # push the version bump commit and tag to this repository
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: immich-kodi
+          fetch-depth: 0
+
+      - uses: actions/checkout@v4
+        with:
+          repository: vfilatov/kodi
+          path: kodi
+          ssh-key: ${{ secrets.KODI_REPO_DEPLOY_KEY }}
+
+      - name: Publish
+        env:
+          KODI_REPO_DIR: ${{ github.workspace }}/kodi
+        run: |
+          for d in immich-kodi kodi; do
+            git -C "$d" config user.name "github-actions[bot]"
+            git -C "$d" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          done
+          immich-kodi/publish_repo.sh --auto
