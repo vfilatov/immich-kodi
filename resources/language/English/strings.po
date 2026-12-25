@@ -95,3 +95,59 @@ msgstr ""
 msgctxt "#30022"
 msgid "Preview: Immich resizes the photo, which looks smoother on a TV. Set its size in Immich: Administration > Settings > Image Settings > Preview (4K suits 1080p and 4K screens), then run Generate Thumbnails > All. Original size: the photo as it is, scaled by Kodi; it can look grainy, and HEIC/RAW need \"Full-size image\" enabled in Immich."
 msgstr ""
+
+msgctxt "#30023"
+msgid "Slideshow"
+msgstr ""
+
+msgctxt "#30024"
+msgid "Slideshow with music"
+msgstr ""
+
+msgctxt "#30025"
+msgid "Slideshow"
+msgstr ""
+
+msgctxt "#30026"
+msgid "Music folder"
+msgstr ""
+
+msgctxt "#30027"
+msgid "Music file or playlist (instead of the folder)"
+msgstr ""
+
+msgctxt "#30028"
+msgid "Shuffle music"
+msgstr ""
+
+msgctxt "#30029"
+msgid "No music found: set a music folder or file in the add-on settings"
+msgstr ""
+
+msgctxt "#30030"
+msgid "Default music for \"Slideshow with music\" in the album menu; an album can have its own (album menu > Music for this album). A file or playlist (.m3u, .pls) wins over the folder; a folder is played with its subfolders. Music repeats until the slideshow is closed, then stops. Time per photo: Kodi Settings > Media > Pictures."
+msgstr ""
+
+msgctxt "#30031"
+msgid "Music for this album..."
+msgstr ""
+
+msgctxt "#30032"
+msgid "Choose a folder"
+msgstr ""
+
+msgctxt "#30033"
+msgid "Choose a file or playlist"
+msgstr ""
+
+msgctxt "#30034"
+msgid "Use the default music (add-on settings)"
+msgstr ""
+
+msgctxt "#30035"
+msgid "Now: %s"
+msgstr ""
+
+msgctxt "#30036"
+msgid "default music"
+msgstr ""

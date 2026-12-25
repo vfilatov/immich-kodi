@@ -12,17 +12,18 @@ from xbmcvfs import translatePath
 import iso8601
 
 HANDLE = int(sys.argv[1])
+_ADDON = Addon()
 
-RAW_SERVER_URL = xbmcplugin.getSetting(HANDLE, "immich_url")
-SHARED_ONLY = xbmcplugin.getSetting(HANDLE, "shared_only")
-ASSET_NAMETYPE = int(xbmcplugin.getSetting(HANDLE, "asset_name"))
+RAW_SERVER_URL = _ADDON.getSetting("immich_url")
+SHARED_ONLY = _ADDON.getSetting("shared_only")
+ASSET_NAMETYPE = int(_ADDON.getSetting("asset_name") or 0)
 # 1 (default): preview, resized by Immich (size set in its Image Settings; 4K suits 1080p
 #    and 4K screens). Immich's downscaling smooths sensor noise; Kodi's makes it grainy.
 # 0: full size (original for JPEG/PNG/WebP/AVIF, server-made full-size JPEG for HEIC/RAW)
-PHOTO_QUALITY = int(xbmcplugin.getSetting(HANDLE, "photo_quality") or 1)
+PHOTO_QUALITY = int(_ADDON.getSetting("photo_quality") or 1)
 SERVER_URL = urlparse(RAW_SERVER_URL)
-API_KEY = xbmcplugin.getSetting(HANDLE, "api_key")
-ADDON_PATH = translatePath(Addon().getAddonInfo("path"))
+API_KEY = _ADDON.getSetting("api_key")
+ADDON_PATH = translatePath(_ADDON.getAddonInfo("path"))
 conn = (
     http.client.HTTPSConnection(SERVER_URL.netloc)
     if SERVER_URL.scheme == "https"

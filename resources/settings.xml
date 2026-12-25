@@ -58,5 +58,37 @@
                 </setting>
             </group>
         </category>
+        <category id="slideshow" label="30025" help="">
+            <group id="1" label="">
+                <setting id="music_folder" type="path" label="30026" help="30030">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                        <writable>false</writable>
+                    </constraints>
+                    <control type="button" format="path">
+                        <heading>30026</heading>
+                    </control>
+                </setting>
+                <setting id="music_file" type="path" label="30027" help="30030">
+                    <level>0</level>
+                    <default/>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                        <writable>false</writable>
+                        <masking>.mp3|.flac|.ogg|.oga|.opus|.m4a|.aac|.wav|.wma|.ape|.mka|.m3u|.m3u8|.pls</masking>
+                    </constraints>
+                    <control type="button" format="file">
+                        <heading>30027</heading>
+                    </control>
+                </setting>
+                <setting id="music_shuffle" type="boolean" label="30028">
+                    <level>0</level>
+                    <default>true</default>
+                    <control type="toggle"/>
+                </setting>
+            </group>
+        </category>
     </section>
 </settings>

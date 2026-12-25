@@ -65,7 +65,13 @@ if __name__ == '__main__':
     elif params['action'] == 'albums':
         list_albums()
     elif params['action'] == 'album':
-        album(params['id'])
+        album(params['id'], images_only='images' in params)
+    elif params['action'] == 'slideshow':
+        from slideshow import run_slideshow
+        run_slideshow(params['id'], music='music' in params)
+    elif params['action'] == 'album_music':
+        from slideshow import choose_album_music
+        choose_album_music(params['id'], params.get('name', ''))
     elif params['action'] == 'time':
         time(params['id'], 'video' in params)
 
